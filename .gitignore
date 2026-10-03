@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Vite / build output
+dist/
+.vite/
+coverage/
+public/model-catalog.json
+*.tsbuildinfo
+
+# Local game assets and generated previews
+assets/
+generated/
+screenshots/
+
+# OS metadata
+.DS_Store
+
+# Logs and local environment files
+*.log
+.env
+.env.*
+!.env.example
+
+# Editor files
+.idea/
+.vscode/
+*.swp
+*.swo
