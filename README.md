@@ -1,59 +1,62 @@
-# 寻仙通用模型查看器
+# 寻仙游乐园
 
-面向本地寻仙资源库的浏览、装配和动作预览工具。索引脚本扫描 `assets/cha/special/` 下的模型目录；浏览器按需读取单个模型，不复制也不修改原始资源。
+基于本地《寻仙》资源的模型、动作、物品与场景查看工具，包含角色 Playground 和自定义场景编辑器。浏览器按需读取 `assets/` 中的原始资源；模型导出和场景保存不会修改原游戏文件。
 
-## 运行
+## 启动
+
+需要 Node.js、npm，以及放在项目根目录 `assets/` 下的本地游戏资源。首次使用或资源发生变化后，先生成索引：
 
 ```bash
 npm install
 npm run catalog
+node scripts/build-scene-catalog.mjs
+node scripts/build-object-catalog.mjs
+node scripts/build-ground-texture-catalog.mjs
+node scripts/build-npc-catalog.mjs
 npm run dev
 ```
 
-默认打开 `http://localhost:5173`。生产构建：
+打开 <http://localhost:5173/>。`npm run dev` 不会自动重建索引。`npm run build` 会运行上述索引脚本、类型检查并构建前端；`npm run preview` 可预览构建结果。`assets/` 不会打包进 `dist/`，资源预览仍需本地资源目录和项目服务器。
 
-```bash
-npm run build
-npm run preview
-```
+## 主要入口
 
-在查看器中选好模型部件与动画后，点击动画进度条右侧的下载图标，浏览器会下载包含当前部件、原骨架、贴图和所选动作的 `.blend`。直接用 Blender 打开即可编辑，播放范围与原动作关键帧一致。原游戏资源不会被改动；导出需要本机安装 Blender 和 ImageMagick 的 `magick` 命令。当前自定义头部版本暂不支持此按钮，启用时按钮会停用。
+| 入口 | 功能 |
+| --- | --- |
+| `/` | 搜索模型、选择配置与部件、预览动作和特效，进入角色 Playground |
+| `/?model=gw_cwniuwa_905` | 直接打开指定模型 |
+| `/?scene=fb_xiaosangcun` | 预览原游戏场景，选择角色并进入场景游览 |
+| `/?object=<物品ID>` | 预览物品；可从首页物品列表选择 |
+| `/map-editor.html` | 新建自定义场景；也可从场景列表进入，或以原场景为基础新建 |
 
-也可以用 URL 直接打开指定模型配置和部件，例如：
+首页的场景列表可打开已保存的自定义场景；场景侧栏可编辑或删除它们。编辑器可选资源并摆放物件、调整位置与外观、设置场景参数，然后保存到 `docs/custom-scenes.json`。资源名称和分类备注保存在 `docs/resource-labels.json`。这两个文件可随仓库备份；原场景资源仍由本地 `assets/` 提供。
+
+## 模型与动作
+
+- 搜索模型目录并筛选可尝试载入的模型。解析 CCT/CMF、PMF、PSF、PAF 和 DDS，支持共享资源引用、多部件装配、骨架与网格检视。
+- 动作可播放、暂停、调速和拖动时间轴；玩家角色的 `_ca`、`_hd`、`_tk` 分段动作会合并预览。
+- “模型选择”可在原模型、内置低模和已上传的 GLB 版本间切换；可下载原模型 GLB、上传或删除自定义 GLB。
+- 选好部件和动作后，动画进度条右侧的下载按钮可生成 Blender `.blend` 工程，包含骨架、贴图和所选动作。此功能需要本机安装 Blender 与 ImageMagick 的 `magick` 命令；自定义模型版本不支持该导出。命令行 GLB 导出、动画转换及自定义头部流程见 [Blender 导出说明](docs/blender-model-export.md) 和 [自定义头部流程](docs/custom-head-workflow.md)。
+- CCT 挂点粒子可按项勾选预览，当前支持 Billboard、Leaf、VMM 网格及基础动画；不支持的 GFX/MGX 图层会在界面中提示。
+
+直接打开模型时可使用以下参数：
 
 ```text
-http://localhost:5173/?model=gw_cwniuwa_905&cct=gw_cwniuwaa_905&parts=m_mz_001,m_mz_001a,m_st_001,m_wqa_001,m_xz_001&animation=gj01
+http://localhost:5173/?model=gw_cwniuwa_905&cct=gw_cwniuwaa_905&parts=m_mz_001,m_st_001&animation=gj01
 ```
 
-`model` 使用模型目录 ID；可选的 `cct` 使用该目录中的 CCT 文件名（带不带 `.cct` 均可）来选择配置。`parts` 接受逗号分隔的网格部件名称，也可以重复传入 `part`，例如 `?model=...&part=m_st_001&part=m_st_001a`。部件名不区分大小写；省略 `parts`/`part` 时使用所选配置的默认装配。可选的 `animation` 使用动作原始代码（如 `gj01`）；多个动作可用逗号分隔（如 `animation=gj01,pb01`）或重复传入，载入后会按顺序播放并循环。单个动作仍会持续循环；指定隐藏的重复动作时会自动显示该项。手动切换下拉框动作会退出多动作循环。CCT 中的粒子名称可以出现在参数里，但外部 GFX 粒子当前不渲染。
+`model` 是 `assets/cha/special/` 下的目录 ID；`cct` 是该目录的配置文件名，可省略 `.cct`。`parts` 是逗号分隔的部件名，也可重复使用 `part`。`animation` 接受动作代码；逗号分隔或重复参数可顺序播放多个动作。`customize=00` 选择原模型，`01`、`02` 等选择界面中相应编号的已上传版本。
 
-可选的 `customize` 选择模型版本：省略或写 `00` 使用原始模型，`01`、`02` 等按“模型选择”中显示的编号选择已上传的自定义模型。例如 `?model=zj_houzi_014&customize=02`。内置低模不占用上传模型编号。
+## Playground 与场景
 
-`npm run catalog` 用于重建 `public/model-catalog.json`。为避免每次启动都扫描 83,000 多个文件，`npm run dev` 不会自动重建索引；新增或删除资源后再手动运行一次即可。当前资源库共编目 1,999 个目录，其中 1,902 个具备 CCT、PMF、CMF、PSF 和 DDS，1,901 个使用已知 PMF 格式，可在界面中尝试载入。少量模型仍可能因 PSF/PAF 变体或非标准尾部数据失败，错误会直接显示在检视栏。
+模型名称上方的按钮可进入角色 Playground。使用 WASD 或方向键移动、Shift 跑步、Space 跳跃、F 切换飞行，飞行时用 Q/E 升降；鼠标控制视角，滚轮缩放。H 显示帮助，M 展开地图选择，P 显示坐标，`/` 打开命令输入，Esc 退出。部分操作需要模型具备相应动作，详见 [Playground 键位](docs/playground-controls.md)。
 
-临时场景试载入口：`http://localhost:5173/?scene=fb_xiaosangcun`。它在现有画布中读取 `assets/scn/fb_xiaosangcun/` 的 `unitlist.xml`、各地块 `height.short` 和 `preblend/*.dds`，并从 `sites2.xml`、`ornaments2.xml`、`citys2.xml` 装配真实的植被、建筑和装饰物件。静态物件通过 `.ort/.sit/.cty` 及其 CCT、PMF、DDS 引用载入；重复网格使用实例化渲染。当前 11 个登记地块中有 10 个带高度文件，`(8,3)` 缺少 `height.short`；部分仅含特效或尚未支持的引用不会显示。此入口仍是场景试载，不是完整的 Playground 地图：碰撞、水面、光照贴图和动态特效尚未接入。地表上出现的红白网格来自资源自身的预混合 DDS 图像，并非查看器的占位图。
+场景预览按需加载地形、地表贴图、植被、建筑和装饰物件，并提供角色游览。`?scene=fb_xiaosangcun&npc=nhx_xsc_luocunzhang,nhx_xsc_wangfugui` 可指定 NPC 别名进行试载；也可重复使用 `npc` 参数。NPC 索引来自本地角色表、刷新表和场景标记；没有可靠模型映射的 NPC 不会猜测外形。
 
-NPC 测试入口：`?scene=fb_xiaosangcun&npc=nhx_xsc_luocunzhang,nhx_xsc_wangfugui`。也可以重复传入 `npc` 参数。构建时 `scripts/build-npc-catalog.mjs` 用 GB18030 读取 `assets/mb_data` 的角色表和相邻服务端解包目录中的 `area_refresh`、`still_refresh` 刷新表，按 `mark.xml` 的 NPC 别名生成各场景索引。指定 NPC 别名会在地图标记处显示对应角色的静态模型；没有模型映射或有歧义的标记不会猜测外形。当前不播放 NPC 动画，也不装配 `cha_pic` 部件串中的装备条目。
+## 已知限制
 
-## 当前能力
+- 少量模型文件使用未识别的 PMF/PSF/PAF 变体，载入失败时会显示错误。
+- 粒子和技能特效仅实现部分格式与图层；复杂效果可能缺失或与游戏内表现不同。
+- 场景预览依赖本地资源的完整性；缺失地块或引用会导致部分地形、物件或 NPC 不显示。NPC 目前不播放动画，也不装配角色表中的装备部件。
+- 当前不处理动作事件标记及完整的游戏逻辑。自定义场景以本项目 JSON 格式保存，不导出游戏原生地图格式。
 
-- 按名称或类别前缀搜索模型，并过滤当前可载入项
-- 解析 UTF-16 LE 的 CCT/CMF 配置和资源引用
-- 支持 `assets/cha/share/` 下的共享材质、网格和贴图引用
-- 支持 PMF 顶点格式 17、23、31、81、87、95
-- 加载 DDS 贴图、单双面材质和 CCT 参考缩放
-- 解析 PSF 骨骼与 PAF 动作，可播放、暂停、调速和拖动时间轴
-- 模型名称上方可进入 Playground。主页与场景使用同一套键位：WASD 或方向键移动，地面默认走路、按住 Shift 跑步，Space 跳跃，F 切换飞行，飞行时 Q/E 升降、Shift 加速。缺少走路动作但有跑步动作的模型默认跑步。鼠标移动控制第三人称视角，滚轮缩放；H 展开帮助，Esc 退出。主页还可按 M 选择地图。完整说明见 [Playground 键位配置](docs/playground-controls.md)。
-- 多部件模型可逐件启用或关闭；同槽位变体默认只装配第一件
-- 大型玩家角色包默认装配基础身体槽位，并提供部件名称筛选
-- 玩家角色 `_ca`、`_hd`、`_tk` 分段 PAF 会在播放时自动合并
-- 旋转、缩放、平移、自动取景、线框、地网和骨架检视
-- Vite 开发及预览服务器直接流式提供 `assets/`，构建不会打包 3.5 GB 资源库
-
-## 已知边界
-
-- 少量 PMF 文件带有尚未识别的尾部数据或非标准顶点布局，会在界面内明确报错
-- 外部 GFX 粒子和特效暂不显示
-- 当前不处理动作混合、根运动开关和动作事件标记
-
-这是本地研究工具，不应连同游戏资产公开部署。
+这是本地研究工具。请勿将游戏资产随站点公开部署。
