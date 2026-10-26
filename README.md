@@ -4,7 +4,30 @@
 
 ## 启动
 
-需要 Node.js、npm，以及放在项目根目录 `assets/` 下的本地游戏资源。首次使用或资源发生变化后，先生成索引：
+需要 Node.js、npm，以及放在项目根目录 `assets/` 下的本地游戏资源。
+
+### 本地资源目录
+
+`assets/` 已被 Git 忽略，需要自行放入本机资源；目录名和层级必须保持原样。按功能准备以下内容：
+
+| 路径 | 用途 |
+| --- | --- |
+| `assets/cha/special/`、`assets/cha/share/` | 角色与怪物的配置、网格、骨架、动作和贴图；模型目录与模型 Playground 的核心资源 |
+| `assets/obj/special/`、`assets/obj/share/`、`assets/obj/grass/` 等 | 物品、建筑、植被及其共享引用；物品列表、场景物件和地图编辑器需要 |
+| `assets/scn/<场景ID>/` | 场景地块、地形、预混合地表贴图、物件布置、天空和水面配置；场景预览与以原场景新建时需要 |
+| `assets/terr/` | 地表 DDS 贴图；地形材质及编辑器地面纹理列表需要。索引脚本读取的是 `terr/`，不是 `terr 2/` |
+| `assets/sky/`、`assets/obj/sky/` | 场景 `sky.xml` 引用的天空配置、天空盒网格与贴图 |
+| `assets/water/` | 场景水面材质及贴图引用 |
+| `assets/gfx/` | 模型挂点粒子及部分技能特效的 GFX/MGX 资源 |
+| `assets/system/` | 原资源引用的通用系统贴图；相关材质需要时一并保留 |
+| `assets/mb_data/` | NPC 索引所需的 `cha_list.txt`、`cha_pic.txt` 等角色表 |
+| `assets/3rdparty_glb/` | 自定义场景引用第三方 GLB 时需要；纯游戏资源预览不依赖它 |
+
+只看模型时，先准备 `cha/special` 和 `cha/share`；场景及地图编辑功能还需要 `scn`、`obj`、`terr`，并按场景实际引用补齐 `sky`、`water`、`gfx` 等目录。NPC 索引还会尝试读取相邻 `../xunxian-dpk-test/server_dpk/mb_server_unpacked/server/` 下的刷新表；缺少该目录时，脚本只使用本项目 `assets/mb_data/nhx_xsc.txt` 作为小桑村回退数据。
+
+资源示例：`assets/cha/special/gw_cwniuwa_905/`、`assets/scn/fb_xiaosangcun/`。请保留解包后的原始相对路径，不要把各目录中的文件直接平铺到 `assets/` 根目录。
+
+首次使用或资源发生变化后，生成索引并启动：
 
 ```bash
 npm install
