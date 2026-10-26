@@ -2,7 +2,7 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const projectRoot = process.cwd();
-const assetRoot = path.join(projectRoot, 'assets', 'gw_cwniuwa_905');
+const assetRoot = path.join(projectRoot, 'assets', 'cha', 'special', 'gw_cwniuwa_905');
 const decoder = new TextDecoder('utf-16le');
 
 function attrs(tag) {

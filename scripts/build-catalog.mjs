@@ -5,6 +5,8 @@ import { readAnimationNotes } from './read-animation-notes.mjs';
 
 const root = process.cwd();
 const assetsRoot = path.join(root, 'assets');
+const modelsRoot = path.join(assetsRoot, 'cha', 'special');
+const shareRoot = path.join(assetsRoot, 'cha', 'share');
 const outputPath = path.join(root, 'public', 'model-catalog.json');
 const supportedFormats = new Set([17, 23, 31, 81, 87, 95]);
 
@@ -56,8 +58,8 @@ function resolveAssetReference(reference) {
   const lower = normalized.toLowerCase();
   const shareMarker = '/cha/share/';
   const specialMarker = '/cha/special/';
-  if (lower.includes(shareMarker)) return path.join(assetsRoot, '00share', normalized.slice(lower.indexOf(shareMarker) + shareMarker.length));
-  if (lower.includes(specialMarker)) return path.join(assetsRoot, normalized.slice(lower.indexOf(specialMarker) + specialMarker.length));
+  if (lower.includes(shareMarker)) return path.join(shareRoot, normalized.slice(lower.indexOf(shareMarker) + shareMarker.length));
+  if (lower.includes(specialMarker)) return path.join(modelsRoot, normalized.slice(lower.indexOf(specialMarker) + specialMarker.length));
   return null;
 }
 
@@ -89,16 +91,22 @@ async function findAnimationAliases(base, config) {
   for (const candidates of byShape.values()) {
     if (candidates.length < 2) continue;
     const byContent = new Map();
-    for (const candidate of candidates) {
-      const hash = createHash('sha256');
-      for (const part of candidate.parts) {
-        hash.update(part.segment);
-        hash.update(await readFile(part.filename));
-      }
-      const signature = hash.digest('hex');
-      const matches = byContent.get(signature) ?? [];
-      matches.push(candidate.name);
-      byContent.set(signature, matches);
+    for (let start = 0; start < candidates.length; start += 16) {
+      const batch = candidates.slice(start, start + 16);
+      const signatures = await Promise.all(batch.map(async (candidate) => {
+        const hash = createHash('sha256');
+        const contents = await Promise.all(candidate.parts.map((part) => readFile(part.filename)));
+        candidate.parts.forEach((part, index) => {
+          hash.update(part.segment);
+          hash.update(contents[index]);
+        });
+        return hash.digest('hex');
+      }));
+      signatures.forEach((signature, index) => {
+        const matches = byContent.get(signature) ?? [];
+        matches.push(batch[index].name);
+        byContent.set(signature, matches);
+      });
     }
     for (const matches of byContent.values()) {
       if (matches.length < 2) continue;
@@ -109,15 +117,15 @@ async function findAnimationAliases(base, config) {
   return aliases;
 }
 
-const directories = (await readdir(assetsRoot, { withFileTypes: true }))
-  .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== '00share')
+const directories = (await readdir(modelsRoot, { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const { animationLabels, actionPrefixNotes } = await readAnimationNotes(root);
 
 const models = [];
 for (const directory of directories) {
-  const base = path.join(assetsRoot, directory.name);
+  const base = path.join(modelsRoot, directory.name);
   const files = await collectFiles(base);
   const byExtension = (extension) => files.filter((file) => file.toLowerCase().endsWith(extension));
   const configs = byExtension('.cct').sort();
@@ -134,6 +142,7 @@ for (const directory of directories) {
   const animationAliases = config ? await findAnimationAliases(base, config) : {};
   models.push({
     id: directory.name,
+    assetPath: `cha/special/${directory.name}`,
     category: directory.name.split('_', 1)[0],
     config,
     configVariants: configs,

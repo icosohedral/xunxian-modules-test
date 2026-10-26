@@ -3,6 +3,10 @@ node_modules/
 
 # Vite / build output
 dist/
+dist-fight/
+dist-fight-stale-*/
+model-viewer-source/
+model-viewer-source.zip
 .vite/
 coverage/
 public/model-catalog.json
@@ -12,6 +16,7 @@ public/model-catalog.json
 assets/
 generated/
 screenshots/
+test/
 
 # OS metadata
 .DS_Store

@@ -6,12 +6,13 @@
   "scripts": {
     "catalog": "node scripts/build-catalog.mjs",
     "dev": "vite",
-    "prebuild": "npm run catalog",
+    "prebuild": "npm run catalog && node scripts/build-scene-catalog.mjs && node scripts/build-object-catalog.mjs && node scripts/build-ground-texture-catalog.mjs && node scripts/build-npc-catalog.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "inventory": "node scripts/inventory.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "three": "^0.180.0"
   },
   "devDependencies": {

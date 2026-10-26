@@ -1,0 +1,53 @@
+.playground-keybar {
+  position: absolute; z-index: 3; right: 18px; bottom: 18px;
+  display: flex; gap: 6px; width: max-content; max-width: calc(100% - 36px);
+  padding: 4px; overflow-x: auto; scrollbar-width: none; pointer-events: none;
+}
+.playground-keybar::-webkit-scrollbar { display: none; }
+.playground-keybar[hidden], .playground-keycard[hidden] { display: none; }
+.playground-keycard {
+  display: grid; grid-template-rows: 48px 12px; justify-items: center; align-content: center; gap: 2px;
+  flex: 0 0 auto; min-width: 52px; height: 74px; padding: 5px 8px;
+  border: 1px solid #d7e5dd; border-radius: 9px;
+  background: rgba(255, 255, 255, .91); color: #61776e;
+  box-shadow: 0 4px 14px rgba(35, 61, 52, .08);
+  transition: transform .12s ease, background-color .12s ease, border-color .12s ease, box-shadow .12s ease, color .12s ease;
+}
+.playground-keycard kbd { display: flex; align-items: center; justify-content: center; height: 48px; font: 700 12px/1 ui-monospace, monospace; color: #376f5c; white-space: nowrap; }
+.mouse-key-icon { align-self: center; width: 22px; height: 28px; fill: none; stroke: #376f5c; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mouse-key-icon .mouse-key-button { fill: #a7d7bd; stroke: none; }
+.playground-keycard > span { display: flex; align-items: center; justify-content: center; height: 12px; font-size: 9px; line-height: 12px; white-space: nowrap; }
+.playground-keycard.is-pressed {
+  transform: translateY(-2px); border-color: #68aa90; background: #d9f2e5; color: #1e5f48;
+  box-shadow: inset 0 -3px 0 #438f7b, 0 5px 17px rgba(67, 143, 123, .25);
+}
+.playground-keycard.is-pressed kbd { color: #1e7053; }
+.playground-keycard.is-pressed .mouse-key-icon .mouse-key-button { fill: #32966f; }
+.playground-move-group {
+  display: grid; grid-template-rows: 48px 12px; justify-items: center; align-content: center; gap: 2px;
+  flex: 0 0 auto; height: 74px; padding: 5px 7px;
+  border: 1px solid #d7e5dd; border-radius: 9px;
+  background: rgba(255, 255, 255, .91); color: #61776e;
+  box-shadow: 0 4px 14px rgba(35, 61, 52, .08);
+}
+.playground-move-keys { display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 22px); gap: 4px; }
+.playground-move-key {
+  display: grid; grid-template-rows: 1fr; place-items: center; gap: 0; width: 28px; min-width: 0; height: 22px; padding: 0;
+  border-radius: 5px; background: #f3f9f5; box-shadow: none;
+}
+.playground-move-key[data-keycard="forward"] { grid-area: 1 / 2; }
+.playground-move-key[data-keycard="left"] { grid-area: 2 / 1; }
+.playground-move-key[data-keycard="back"] { grid-area: 2 / 2; }
+.playground-move-key[data-keycard="right"] { grid-area: 2 / 3; }
+.playground-move-key kbd { height: auto; font-size: 10px; }
+.playground-move-caption { display: flex; align-items: center; justify-content: center; height: 12px; font-size: 9px; line-height: 12px; }
+
+@media (max-width: 680px) {
+  .playground-keybar { right: 10px; bottom: 10px; max-width: calc(100% - 20px); pointer-events: auto; }
+  .playground-keycard:not(.playground-move-key) { min-width: 46px; padding-inline: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground-keycard { transition: none; }
+  .playground-keycard.is-pressed { transform: none; }
+}

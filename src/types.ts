@@ -5,19 +5,58 @@ export type ModelEntry = {
   doubleSided: boolean;
 };
 
+export type EquipEntry = {
+  name: string;
+  hingePointName: string;
+  translation: [number, number, number];
+  rotation: [number, number, number, number];
+  scaling: number;
+  parts: string[];
+  templateFile: string;
+};
+
+export type HingePointEntry = {
+  name: string;
+  boneId: number;
+  translation: [number, number, number];
+  rotation: [number, number, number, number];
+};
+
+export type GfxEntry = {
+  name: string;
+  file: string;
+  translation: [number, number, number];
+  rotation: [number, number, number, number];
+  scaling: number;
+};
+
+export type ParticleEntry = {
+  name: string;
+  file: string;
+  hingePointName: string;
+  translation: [number, number, number];
+  rotation: [number, number, number, number];
+  scaling: number;
+};
+
 export type CharacterConfig = {
   filename: string;
   scaling: number;
   skeletonFile: string;
   materialFile: string;
   models: Map<string, ModelEntry>;
+  cloths: Map<string, ModelEntry>;
+  gfxs: Map<string, GfxEntry>;
+  equips: Map<string, EquipEntry>;
+  hingePoints: Map<string, HingePointEntry>;
   animations: { name: string; file: string }[];
   hinges: number;
-  particles: { name: string; file: string }[];
+  particles: ParticleEntry[];
 };
 
 export type ModelCatalogEntry = {
   id: string;
+  assetPath: string;
   category: string;
   config: string;
   configVariants: string[];

@@ -1,0 +1,202 @@
+{
+  "bf_baishu_001": {
+    "label": "树木",
+    "category": "tree"
+  },
+  "bf_cunzhuang_001": {
+    "label": "村庄",
+    "category": "building"
+  },
+  "zy_jzjingchengf_001": {
+    "label": "京城",
+    "category": "building"
+  },
+  "zy_zwzonglvshu_001": {
+    "label": "棕榈树",
+    "category": "tree"
+  },
+  "zy_zwyezishu_001": {
+    "label": "椰子树",
+    "category": "tree"
+  },
+  "zy_zwxiaotaoshu_001": {
+    "label": "桃树",
+    "category": "tree"
+  },
+  "zy_zwtgmpshu_001": {
+    "label": "大桃树",
+    "category": "tree"
+  },
+  "bf_danaotiangong_001": {
+    "label": "天宫",
+    "category": "building"
+  },
+  "bf_duikafuben_001": {
+    "label": "对抗副本",
+    "category": "object"
+  },
+  "bf_jzhuoyanshan_001": {
+    "label": "火焰山",
+    "category": "object"
+  },
+  "bf_jzsjjshu_001": {
+    "label": "巨型树木",
+    "category": "tree"
+  },
+  "bf_jzsjjshumen_001": {
+    "label": "树门",
+    "category": "building"
+  },
+  "bf_jzwxjshumen_001": {
+    "label": "树门2",
+    "category": "building"
+  },
+  "bf_jzxfzcangshuge_001": {
+    "label": "藏书阁",
+    "category": "building"
+  },
+  "bf_jzxxdshu_001": {
+    "label": "其他树1",
+    "category": "tree"
+  },
+  "bf_kushu_001": {
+    "label": "枯树",
+    "category": "tree"
+  },
+  "bf_songshu_001": {
+    "label": "松树",
+    "category": "tree"
+  },
+  "bf_songshulin_001": {
+    "label": "松树林",
+    "category": "tree"
+  },
+  "bf_swfengshuzhi_001": {
+    "label": "树枝",
+    "category": "tree"
+  },
+  "bf_swmianbaoshu_001": {
+    "label": "面包树",
+    "category": "tree"
+  },
+  "bf_swwyslshucai_001": {
+    "label": "灌木1",
+    "category": "tree"
+  },
+  "bf_wxjsjjshu_001": {
+    "label": "巨型树木2",
+    "category": "tree"
+  },
+  "bf_zwbaihuashu_001": {
+    "label": "白桦树",
+    "category": "tree"
+  },
+  "bf_zwfengshua_001": {
+    "label": "枫树",
+    "category": "tree"
+  },
+  "bf_zwheishulin_001": {
+    "label": "黑树林",
+    "category": "tree"
+  },
+  "bf_zwlingshu_001": {
+    "label": "灵树",
+    "category": "other"
+  },
+  "bf_zwrenshenshu_001": {
+    "label": "人参树",
+    "category": "tree"
+  },
+  "bf_zwwyslshu_001": {
+    "label": "树木2",
+    "category": "tree"
+  },
+  "hd_hdjjtthshuigang_001": {
+    "label": "坛子",
+    "category": "object"
+  },
+  "hd_hdruyishuidong_001": {
+    "label": "如意水洞",
+    "category": "building"
+  },
+  "hd_hdshuicao_001": {
+    "label": "水草",
+    "category": "tree"
+  },
+  "hd_hdshuixianci_001": {
+    "label": "水仙祠",
+    "category": "building"
+  },
+  "hd_hdzwlvshuicao_001": {
+    "label": "水草2",
+    "category": "tree"
+  },
+  "hd_hdzwmgshuicao_001": {
+    "label": "水草3",
+    "category": "tree"
+  },
+  "hd_jjwhxshuiche_001": {
+    "label": "水车",
+    "category": "building"
+  },
+  "hd_longgong_001": {
+    "label": "龙宫",
+    "category": "building"
+  },
+  "hd_shuixiazhandou_001": {
+    "label": "水下场景",
+    "category": "building"
+  },
+  "hd_swshuijing_001": {
+    "label": "水下建筑1",
+    "category": "building"
+  },
+  "hd_zwshanhushu_001": {
+    "label": "珊瑚",
+    "category": "tree"
+  },
+  "hd_zwshuicao_001": {
+    "label": "水草3",
+    "category": "other"
+  },
+  "jj_jiaju_001": {
+    "label": "家具",
+    "category": "object"
+  },
+  "zy_bailashu_001": {
+    "label": "白蜡树",
+    "category": "tree"
+  },
+  "zy_baishu_001": {
+    "label": "柏树",
+    "category": "tree"
+  },
+  "zy_dahuaishu_001": {
+    "label": "大槐树",
+    "category": "tree"
+  },
+  "zy_fengshu_001": {
+    "label": "枫树",
+    "category": "tree"
+  },
+  "zy_guaihuaishu_001": {
+    "label": "怪槐树",
+    "category": "tree"
+  },
+  "zy_hunyuandao": {
+    "label": "浑元道",
+    "category": "building"
+  },
+  "zy_jjdianxin_001": {
+    "label": "点心",
+    "category": "object"
+  },
+  "zy_jjduilian_001": {
+    "label": "对联",
+    "category": "object"
+  },
+  "bf_fukongdao_001": {
+    "label": "浮空岛",
+    "category": "building"
+  }
+}

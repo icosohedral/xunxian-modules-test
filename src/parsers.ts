@@ -6,10 +6,10 @@ export function resolveResourcePath(input: string): string {
   const lower = normalized.toLowerCase();
   const specialMarker = '/cha/special/';
   const specialIndex = lower.indexOf(specialMarker);
-  if (specialIndex >= 0) return `/model-assets/${normalized.slice(specialIndex + specialMarker.length).toLowerCase()}`;
+  if (specialIndex >= 0) return `/model-assets/cha/special/${normalized.slice(specialIndex + specialMarker.length).toLowerCase()}`;
   const shareMarker = '/cha/share/';
   const shareIndex = lower.indexOf(shareMarker);
-  if (shareIndex >= 0) return `/model-assets/00share/${normalized.slice(shareIndex + shareMarker.length).toLowerCase()}`;
+  if (shareIndex >= 0) return `/model-assets/cha/share/${normalized.slice(shareIndex + shareMarker.length).toLowerCase()}`;
   return `/model-assets/${normalized.replace(/^\$\(res\)\//i, '').toLowerCase()}`;
 }
 
@@ -26,6 +26,10 @@ async function fetchUtf16Xml(path: string): Promise<Document> {
 
 export async function parseCharacter(path: string): Promise<CharacterConfig> {
   const xml = await fetchUtf16Xml(path);
+  const vector = (value: string | null, count: 3 | 4): number[] => {
+    const values = (value ?? '').split(',').map(Number);
+    return values.length === count && values.every(Number.isFinite) ? values : count === 3 ? [0, 0, 0] : [0, 0, 0, 1];
+  };
   const models = new Map(
     [...xml.querySelectorAll('Model')].map((node) => {
       const name = node.getAttribute('Name') ?? '';
@@ -43,6 +47,46 @@ export async function parseCharacter(path: string): Promise<CharacterConfig> {
     skeletonFile: resolveResourcePath(xml.querySelector('Skeleton')?.textContent ?? ''),
     materialFile: resolveResourcePath(xml.querySelector('Material')?.textContent ?? ''),
     models,
+    gfxs: new Map([...xml.querySelectorAll('GFX')].map((node) => {
+      const name = node.getAttribute('Name') ?? '';
+      return [name, {
+        name,
+        file: resolveResourcePath(node.getAttribute('GFXFile') ?? ''),
+        translation: vector(node.getAttribute('RelTrans'), 3) as [number, number, number],
+        rotation: vector(node.getAttribute('RelRot'), 4) as [number, number, number, number],
+        scaling: Number(node.getAttribute('Scaling') ?? 1) || 1,
+      }];
+    })),
+    cloths: new Map([...xml.querySelectorAll('Cloth')].map((node) => {
+      const name = node.getAttribute('Name') ?? '';
+      return [name, {
+        name,
+        meshFile: resolveResourcePath(node.getAttribute('MeshFile') ?? ''),
+        materialName: node.getAttribute('MatName') ?? '',
+        doubleSided: true,
+      }];
+    })),
+    equips: new Map([...xml.querySelectorAll('Equip')].map((node) => {
+      const name = node.getAttribute('Name') ?? '';
+      return [name, {
+        name,
+        hingePointName: node.getAttribute('HingePointName') ?? '',
+        translation: vector(node.getAttribute('RelTrans'), 3) as [number, number, number],
+        rotation: vector(node.getAttribute('RelRot'), 4) as [number, number, number, number],
+        scaling: Number(node.getAttribute('Scaling') ?? 1) || 1,
+        parts: (node.getAttribute('Equip') ?? '').split('*').map((part) => part.trim()).filter(Boolean),
+        templateFile: resolveResourcePath(node.getAttribute('TemplateFile') ?? ''),
+      }];
+    })),
+    hingePoints: new Map([...xml.querySelectorAll('HingePoint')].map((node) => {
+      const name = node.getAttribute('Name') ?? '';
+      return [name, {
+        name,
+        boneId: Number(node.getAttribute('BoneId') ?? -1),
+        translation: vector(node.getAttribute('RelTrans'), 3) as [number, number, number],
+        rotation: vector(node.getAttribute('RelRot'), 4) as [number, number, number, number],
+      }];
+    })),
     animations: [...xml.querySelectorAll('Animation')].map((node) => ({
       name: node.getAttribute('Name') ?? '',
       file: resolveResourcePath(node.getAttribute('AnimationFile') ?? ''),
@@ -51,6 +95,10 @@ export async function parseCharacter(path: string): Promise<CharacterConfig> {
     particles: [...xml.querySelectorAll('Particle')].map((node) => ({
       name: node.getAttribute('Name') ?? '',
       file: resolveResourcePath(node.getAttribute('ParticleFile') ?? ''),
+      hingePointName: node.getAttribute('HingePointName') ?? '',
+      translation: vector(node.getAttribute('RelTrans'), 3) as [number, number, number],
+      rotation: vector(node.getAttribute('RelRot'), 4) as [number, number, number, number],
+      scaling: Number(node.getAttribute('Scaling') ?? 1) || 1,
     })),
   };
 }
@@ -88,20 +136,49 @@ export function parsePmf(buffer: ArrayBuffer): THREE.BufferGeometry {
   const format = view.getUint32(12, true);
   const vertexCount = view.getUint32(16, true);
   const triangleCount = view.getUint32(20, true);
-  const supportedFormats = new Set([17, 23, 31, 81, 87, 95]);
+  const groupCount = view.getUint32(28, true);
+  const supportedFormats = new Set([9, 17, 23, 25, 31, 81, 87, 95]);
   if (headerSize !== 28 || magic !== 'PMF' || version !== 200 || !supportedFormats.has(format)) {
     throw new Error(`不支持的 PMF 头：size=${headerSize}, magic=${magic}, version=${version}, format=${format}`);
   }
-  const vertexBytes = view.byteLength - 48 - triangleCount * 6;
+  if (groupCount < 1 || groupCount > 4096 || vertexCount === 0) {
+    throw new Error(`PMF 分组或顶点数异常：groups=${groupCount}, vertices=${vertexCount}`);
+  }
+  // Each mesh group contributes a 16-byte descriptor after the 32-byte base header.
+  const vertexStart = 32 + groupCount * 16;
+  assertRange(view, 0, vertexStart, '分组表');
+  const groups: { triangleStart: number; triangleCount: number; vertexStart: number; vertexCount: number }[] = [];
+  let groupedTriangles = 0;
+  let groupedVertices = 0;
+  for (let group = 0; group < groupCount; group++) {
+    const descriptor = 32 + group * 16;
+    const triangleStart = view.getUint32(descriptor, true);
+    const groupTriangles = view.getUint32(descriptor + 4, true);
+    const groupVertexStart = view.getUint32(descriptor + 8, true);
+    const groupVertices = view.getUint32(descriptor + 12, true);
+    if (triangleStart !== groupedTriangles || groupVertexStart !== groupedVertices) {
+      throw new Error(`PMF 分组 ${group} 的索引范围异常`);
+    }
+    groups.push({ triangleStart, triangleCount: groupTriangles, vertexStart: groupVertexStart, vertexCount: groupVertices });
+    groupedTriangles += groupTriangles;
+    groupedVertices += groupVertices;
+  }
+  if (groupedTriangles !== triangleCount || groupedVertices !== vertexCount) {
+    throw new Error('PMF 分组计数与文件头不一致');
+  }
+  const vertexBytes = view.byteLength - vertexStart - triangleCount * 6;
   const stride = vertexBytes / vertexCount;
   const skinned = [23, 31, 87, 95].includes(format);
-  const baseStride = skinned ? 52 : 32;
+  // Static object format 9 commonly omits normals and stores a 4-byte scalar
+  // followed by UVs; a 32-byte variant uses the ordinary static layout.
+  const compactStatic = format === 9 && stride === 24;
+  const baseStride = skinned ? 52 : compactStatic ? 24 : 32;
   const extraStride = stride - baseStride;
   if (!Number.isInteger(stride) || extraStride < 0 || extraStride > 28 || extraStride % 4 !== 0) {
     throw new Error(`PMF 顶点布局异常：format=${format}, stride=${stride}`);
   }
 
-  let offset = 48;
+  let offset = vertexStart;
   assertRange(view, offset, vertexCount * 12, '坐标');
   const positions = new Float32Array(vertexCount * 3);
   for (let i = 0; i < positions.length; i++, offset += 4) positions[i] = view.getFloat32(offset, true);
@@ -125,17 +202,22 @@ export function parsePmf(buffer: ArrayBuffer): THREE.BufferGeometry {
     for (let vertex = 0; vertex < vertexCount; vertex++) weights[vertex * 4] = 1;
   }
 
-  assertRange(view, offset, vertexCount * 12, '法线');
+  assertRange(view, offset, vertexCount * (compactStatic ? 4 : 12), compactStatic ? '静态顶点属性' : '法线');
   const normals = new Float32Array(vertexCount * 3);
-  for (let i = 0; i < normals.length; i++, offset += 4) normals[i] = view.getFloat32(offset, true);
+  if (compactStatic) offset += vertexCount * 4;
+  else for (let i = 0; i < normals.length; i++, offset += 4) normals[i] = view.getFloat32(offset, true);
 
   assertRange(view, offset, vertexCount * extraStride, '扩展顶点属性');
-  // Some PMFs store packed vertex colors, then the base-map UVs, followed by
-  // secondary effect UVs. The last UV set is not always the diffuse atlas.
-  // Format 87's extended layout starts with a 4-byte vertex color. It may be
-  // black, white, or tinted, so checking one particular color misses meshes.
-  const hasVertexColorAndSecondaryUvs = format === 87 && extraStride >= 12;
-  const uvPrefixBytes = hasVertexColorAndSecondaryUvs ? 4 : extraStride;
+  // These layouts store packed vertex colors, then repeating base-map UVs,
+  // followed by 0..1 light-map UVs. Reading the last set as the base UVs
+  // stretches a light-map atlas fragment across an entire building.
+  const hasVertexColorAndSecondaryUvs = (format === 87 && extraStride >= 12)
+    || (format === 81 && stride === 44);
+  // Static format 17 with two or more UV sets stores tiled diffuse UVs first,
+  // then the packed 0..1 light-map atlas UVs. Longer layouts append other
+  // vertex data after those two sets.
+  const hasStaticLightMapUvs = format === 17 && stride >= 40;
+  const uvPrefixBytes = hasVertexColorAndSecondaryUvs ? 4 : hasStaticLightMapUvs ? 0 : extraStride;
   offset += vertexCount * uvPrefixBytes;
 
   assertRange(view, offset, vertexCount * 8, 'UV');
@@ -146,23 +228,37 @@ export function parsePmf(buffer: ArrayBuffer): THREE.BufferGeometry {
     // PMF UVs therefore map directly; flipping V here mirrors the atlas twice.
     uvs[i + 1] = view.getFloat32(offset + 4, true);
   }
-  offset += vertexCount * (extraStride - uvPrefixBytes);
+  const secondaryUvBytes = Math.max(0, extraStride - uvPrefixBytes);
+  const uv2 = secondaryUvBytes >= 8 ? new Float32Array(vertexCount * 2) : null;
+  if (uv2) {
+    for (let i = 0; i < uv2.length; i += 2, offset += 8) {
+      uv2[i] = view.getFloat32(offset, true);
+      uv2[i + 1] = view.getFloat32(offset + 4, true);
+    }
+    offset += vertexCount * (secondaryUvBytes - 8);
+  } else {
+    offset += vertexCount * secondaryUvBytes;
+  }
 
   assertRange(view, offset, triangleCount * 6, '三角形');
-  const indices = new Uint16Array(triangleCount * 3);
-  for (let i = 0; i < indices.length; i++, offset += 2) {
-    const index = view.getUint16(offset, true);
-    if (index >= vertexCount) throw new Error(`PMF 索引 ${index} 超出顶点数 ${vertexCount}`);
-    indices[i] = index;
+  const indices = new Uint32Array(triangleCount * 3);
+  for (const group of groups) {
+    for (let i = group.triangleStart * 3; i < (group.triangleStart + group.triangleCount) * 3; i++, offset += 2) {
+      const localIndex = view.getUint16(offset, true);
+      if (localIndex >= group.vertexCount) throw new Error(`PMF 分组索引 ${localIndex} 超出顶点数 ${group.vertexCount}`);
+      indices[i] = group.vertexStart + localIndex;
+    }
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  if (uv2) geometry.setAttribute('uv2', new THREE.BufferAttribute(uv2, 2));
   geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
   geometry.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  if (compactStatic) geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
