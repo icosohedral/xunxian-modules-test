@@ -1,4 +1,4 @@
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const projectRoot = process.cwd();
@@ -102,5 +102,7 @@ const statusCounts = references.reduce((acc, item) => {
 }, {});
 const report = `# 牛蛙资源检查报告\n\n生成时间：${new Date().toISOString()}\n\n## 文件清点\n\n${Object.entries(byExtension).sort().map(([ext, count]) => `- \`.${ext}\`：${count}`).join('\n')}\n\n## XML 条目\n\n${Object.entries(counts).map(([name, count]) => `- ${name}：${count}`).join('\n')}\n\n## PMF 结构验证\n\n| 文件 | 顶点 | 三角形 | 字节 | 结构 |\n| --- | ---: | ---: | ---: | --- |\n${pmfRows.map((row) => `| ${row.file} | ${row.vertexCount} | ${row.triangleCount} | ${row.size} | ${row.valid ? '通过' : '失败'} |`).join('\n')}\n\n验证公式：\`48 字节头 + 顶点数 × 52 + 三角形数 × 6\`。顶点区已识别为坐标、3 个显式权重、4 个 16 位骨骼索引、法线、UV；三角形为 3 个 16 位索引。\n\nPMF UV 均处于 0–1 范围。Three.js 的压缩 DDS 纹理保持 \`flipY = false\`，因此直接使用 PMF 的 UV；额外执行 \`V = 1 - V\` 会造成图集纵向错位。\n\n## PSF / PAF 动作验证\n\n- PSF：111 根骨骼，父子层级与局部绑定变换已完整解析。\n- PAF：${pafRows.filter((row) => row.valid).length}/${pafRows.length} 个文件通过完整边界验证；版本 101，30 FPS。\n- 动作时长范围：${Math.min(...pafRows.map((row) => row.duration)).toFixed(2)}–${Math.max(...pafRows.map((row) => row.duration)).toFixed(2)} 秒；最长 ${Math.max(...pafRows.map((row) => row.maxFrames))} 帧。\n\n## 引用解析汇总\n\n${Object.entries(statusCounts).map(([status, count]) => `- ${status}：${count}`).join('\n')}\n\n### 非完全匹配引用\n\n| 来源 | 引用 | 状态 |\n| --- | --- | --- |\n${references.filter((item) => item.status !== '本地存在').map((item) => `| ${item.source} | \`${item.reference}\` | ${item.status} |`).join('\n')}\n\n## 当前边界\n\n- PMF 静态几何、CMF 材质、DDS 贴图、PSF 骨骼和 PAF 动作已接入浏览器预览。\n- 外部 \`gfx/gfx/*.gfx\` 未随资源提供，粒子明确跳过，主体与骨骼动作仍可加载。\n- 动作混合、根运动控制和动作事件标记尚未实现。\n`;
 
-await writeFile(path.join(projectRoot, 'RESOURCE_REPORT.md'), report);
-console.log(`已检查 ${files.length} 个资源文件，写入 RESOURCE_REPORT.md`);
+const reportPath = path.join(projectRoot, 'generated', 'RESOURCE_REPORT.md');
+await mkdir(path.dirname(reportPath), { recursive: true });
+await writeFile(reportPath, report);
+console.log(`已检查 ${files.length} 个资源文件，写入 generated/RESOURCE_REPORT.md`);
